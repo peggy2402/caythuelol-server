@@ -49,6 +49,13 @@ const server = http.createServer((req, res) => {
   }
 
   try {
+    // Redirect root to dashboard
+    if (req.method === 'GET' && req.url === '/') {
+      res.writeHead(302, { 'Location': '/dashboard' });
+      res.end();
+      return;
+    }
+
     // Dashboard HTML
     if (req.method === 'GET' && req.url === '/dashboard') {
       const dashboardPath = path.join(__dirname, 'dashboard.html');
