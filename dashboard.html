@@ -441,8 +441,13 @@
   </div>
 
   <script>
+    // Xác định URL server
+    // Nếu mở bằng file://, kết nối đến server Railway để theo dõi
+    // Nếu chạy trên server, dùng đường dẫn tương đối
+    const SERVER_URL = window.location.protocol === 'file:' ? 'https://caythuelol-server-production.up.railway.app' : '';
+
     // Socket connection
-    const socket = io();
+    const socket = io(SERVER_URL);
     let autoScroll = true;
 
     socket.on('connect', () => {
@@ -508,7 +513,7 @@
           userListEl.innerHTML = users.map(u => `
             <div class="user-item">
               <span class="user-id">👤 ${escapeHtml(u.userId)}</span>
-              <span class="user-time">${new Date(u.connectedAt).toLocaleTimeString('vi-VN')}</span>
+              <span class="user-time">${new Date(u.connectedAt).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</span>
             </div>
           `).join('');
         }
@@ -516,7 +521,7 @@
     }
 
     function updateUptime() {
-      fetch('/api/stats')
+      fetch(`${SERVER_URL}/api/stats`)
         .then(res => res.json())
         .then(data => {
           const days = Math.floor(data.uptime / 86400);
@@ -531,8 +536,8 @@
           uptimeStr += `${seconds}s`;
 
           document.getElementById('uptime').textContent = uptimeStr;
-          document.getElementById('startTime').textContent = `Started: ${new Date(data.startTime).toLocaleString('vi-VN')}`;
-          document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('vi-VN');
+          document.getElementById('startTime').textContent = `Started: ${new Date(data.startTime).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}`;
+          document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
           
           // Sync real stats data from API
           updateStats(data);
@@ -541,7 +546,7 @@
     }
 
     function loadLogs() {
-      fetch('/api/stats')
+      fetch(`${SERVER_URL}/api/stats`)
         .then(res => res.json())
         .then(data => {
           const logsList = document.getElementById('logsList');
