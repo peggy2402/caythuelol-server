@@ -340,6 +340,48 @@
     .logs-list::-webkit-scrollbar-thumb:hover {
       background: #5568d3;
     }
+
+    /* User List Styling */
+    .user-list {
+      margin-top: 15px;
+      max-height: 150px;
+      overflow-y: auto;
+      border-top: 1px solid #eee;
+      padding-top: 10px;
+    }
+    .user-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px dashed #f5f5f5;
+      font-size: 0.85em;
+    }
+    .user-item:last-child {
+      border-bottom: none;
+    }
+    .user-id {
+      font-weight: 600;
+      color: #555;
+    }
+    .user-time {
+      color: #999;
+      font-size: 0.85em;
+    }
+    .empty-users {
+      color: #999;
+      font-style: italic;
+      text-align: center;
+      padding: 10px;
+      font-size: 0.85em;
+    }
+    .user-list::-webkit-scrollbar {
+      width: 4px;
+    }
+    .user-list::-webkit-scrollbar-thumb {
+      background: #ccc;
+      border-radius: 4px;
+    }
   </style>
 </head>
 <body>
@@ -373,6 +415,9 @@
         <div class="stat-value" id="userCount">0</div>
         <div class="stat-detail">
           <span status="badge" class="status-badge status-online">● Online</span>
+          <div id="userList" class="user-list">
+            <div class="empty-users">Waiting for data...</div>
+          </div>
         </div>
       </div>
     </div>
@@ -436,9 +481,38 @@
     }
 
     function updateStats(data) {
-      document.getElementById('totalConnections').textContent = data.totalConnections;
-      document.getElementById('userCount').textContent = data.activeUsers;
-      document.getElementById('activeUsers').textContent = data.activeUsers;
+      // Handle data from both Socket (fields: totalConnections, activeUsers as number)
+      // and API (fields: activeConnections, activeUsers as Array)
+      const connections = data.totalConnections !== undefined ? data.totalConnections : (data.activeConnections || 0);
+      
+      let userCount = 0;
+      let users = [];
+
+      if (Array.isArray(data.activeUsers)) {
+        users = data.activeUsers;
+        userCount = users.length;
+      } else {
+        userCount = data.activeUsers || 0;
+      }
+
+      document.getElementById('totalConnections').textContent = connections;
+      document.getElementById('userCount').textContent = userCount;
+      document.getElementById('activeUsers').textContent = userCount;
+
+      // Update User List if array is provided
+      const userListEl = document.getElementById('userList');
+      if (Array.isArray(data.activeUsers) && userListEl) {
+        if (users.length === 0) {
+          userListEl.innerHTML = '<div class="empty-users">No active users</div>';
+        } else {
+          userListEl.innerHTML = users.map(u => `
+            <div class="user-item">
+              <span class="user-id">👤 ${escapeHtml(u.userId)}</span>
+              <span class="user-time">${new Date(u.connectedAt).toLocaleTimeString('vi-VN')}</span>
+            </div>
+          `).join('');
+        }
+      }
     }
 
     function updateUptime() {
@@ -459,6 +533,9 @@
           document.getElementById('uptime').textContent = uptimeStr;
           document.getElementById('startTime').textContent = `Started: ${new Date(data.startTime).toLocaleString('vi-VN')}`;
           document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('vi-VN');
+          
+          // Sync real stats data from API
+          updateStats(data);
         })
         .catch(err => console.error('Error updating stats:', err));
     }
